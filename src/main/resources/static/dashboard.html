@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Inspection Dashboard</title>
+    <!-- Bootstrap CSS -->
+    <link
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+            rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="container mt-4">
+
+<h2 class="mb-4">Inspection Records</h2>
+
+<!-- Table -->
+<table class="table table-striped table-bordered" id="inspectionTable">
+    <thead class="table-dark">
+    <tr>
+        <th>Batch Number</th>
+        <th>Product Name</th>
+        <th>Notes</th>
+        <th>Defect Type</th>
+        <th>Confidence</th>
+        <th>Created At</th>
+    </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<!-- Chart -->
+<h3 class="mt-5">Defect Type Distribution</h3>
+<canvas id="defectChart" width="400" height="200"></canvas>
+
+<script>
+    // Fetch inspections from backend
+    fetch('/api/inspections')
+        .then(response => response.json())
+        .then(data => {
+            const tableBody = document.querySelector('#inspectionTable tbody');
+            const defectCounts = {};
+
+            data.forEach(item => {
+                // Fill table
+                const row = document.createElement('tr');
+                row.innerHTML = `
+            <td>${item.batchNumber}</td>
+            <td>${item.productName}</td>
+            <td>${item.notes}</td>
+            <td>${item.defectType}</td>
+            <td>${item.confidence}</td>
+            <td>${new Date(item.createdAt).toLocaleString()}</td>
+          `;
+                tableBody.appendChild(row);
+
+                // Count defect types
+                defectCounts[item.defectType] = (defectCounts[item.defectType] || 0) + 1;
+            });
+
+            // Prepare chart data
+            const ctx = document.getElementById('defectChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(defectCounts),
+                    datasets: [{
+                        label: 'Defect Types',
+                        data: Object.values(defectCounts),
+                        backgroundColor: ['#ff6384', '#36a2eb', '#ffcd56', '#4bc0c0', '#9966ff']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        })
+        .catch(error => console.error('Error fetching inspections:', error));
+</script>
+
+</body>
+</html>
