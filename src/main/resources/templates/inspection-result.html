@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Inspection Result</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f9f9f9; margin: 40px; }
+        h2 { color: #6a0dad; }
+        .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; margin-bottom: 15px; background: #ffd966; color: #333; }
+        .image-container { position: relative; display: inline-block; margin-top: 20px; }
+        .image-container img { max-width: 400px; border-radius: 8px; }
+        .bounding-box { position: absolute; border: 2px solid red; }
+        .actions { margin-top: 20px; display: flex; gap: 10px; }
+        button { padding: 10px 16px; background: #6a0dad; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #5a0ca0; }
+    </style>
+</head>
+<body>
+<h2>Inspection Result</h2>
+<span class="status-badge" th:text="${status}"></span>
+
+<p><strong>Batch Number:</strong> <span th:text="${batchNumber}"></span></p>
+<p><strong>Product Name:</strong> <span th:text="${productName}"></span></p>
+<p><strong>Defect Type:</strong> <span th:text="${defectType}"></span></p>
+<p><strong>Confidence Score:</strong> <span th:text="${confidence}"></span>%</p>
+
+<div class="image-container">
+    <img th:src="@{'/uploads/inspection/' + ${fileName}}" alt="Uploaded Image">
+    <div class="bounding-box"
+         th:style="'left:' + ${scaledX} + 'px; top:' + ${scaledY} + 'px; width:' + ${scaledWidth} + 'px; height:' + ${scaledHeight} + 'px;'">
+    </div>
+</div>
+
+<div class="actions">
+    <form th:action="@{/inspection/accept}" method="post">
+        <input type="hidden" name="recordId" th:value="${recordId}"/>
+        <button type="submit">Accept</button>
+    </form>
+    <form th:action="@{/inspection/reject}" method="post">
+        <input type="hidden" name="recordId" th:value="${recordId}"/>
+        <button type="submit">Reject</button>
+    </form>
+    <form th:action="@{/production}" method="get">
+        <button type="submit">Back to Production Module</button>
+    </form>
+</div>
+</body>
+</html>

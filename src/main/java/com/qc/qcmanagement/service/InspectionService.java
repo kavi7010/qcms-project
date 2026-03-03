@@ -1,28 +1,34 @@
 package com.qc.qcmanagement.service;
-import com.qc.qcmanagement.model.Inspection;
 
-import com.qc.qcmanagement.repository.InspectionRepository;
+import com.qc.qcmanagement.model.InspectionRecord;
+import com.qc.qcmanagement.repository.InspectionRecordRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class InspectionService {
+    private final InspectionRecordRepository repository;
 
-    private final InspectionRepository repository;
-
-    public InspectionService(InspectionRepository repository) {
+    public InspectionService(InspectionRecordRepository repository) {
         this.repository = repository;
     }
 
-    public Inspection saveInspection(String batch, String product, String notes, MultipartFile file) {
-        // Fake defect detection logic for now
-        Inspection inspection = new Inspection();
-        inspection.setBatchNumber(batch);
-        inspection.setProductName(product);
-        inspection.setNotes(notes);
-        inspection.setDefectType("Scratch");
-        inspection.setConfidence(92.5);
-        return repository.save(inspection);
+    public InspectionRecord saveRecord(InspectionRecord record) {
+        record.setTimestamp(LocalDateTime.now());
+        return repository.save(record);
+    }
+
+    public List<InspectionRecord> getRecordsThisWeek() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime weekStart = now.minusDays(7);
+        return repository.findByTimestampBetween(weekStart, now);
+    }
+
+    public List<InspectionRecord> getRecordsToday() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
+        return repository.findByTimestampBetween(startOfDay, now);
     }
 }

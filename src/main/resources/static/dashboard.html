@@ -1,85 +1,99 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <title>Inspection Dashboard</title>
-    <!-- Bootstrap CSS -->
-    <link
-            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
-            rel="stylesheet">
-    <!-- Chart.js -->
+    <title>Manager Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; display:flex; }
+        .sidebar {
+          width: 220px; background:#2c3e50; color:white; height:100vh; padding:20px;
+        }
+        .sidebar h2 { margin-bottom:30px; }
+        .sidebar a { display:block; color:white; text-decoration:none; margin:15px 0; }
+        .main { flex:1; padding:20px; background:#f4f6f9; }
+        .cards { display:flex; gap:20px; margin-bottom:20px; }
+        .card {
+          flex:1; background:white; padding:20px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1);
+          text-align:center; font-size:18px;
+        }
+        table { width:100%; border-collapse:collapse; margin-top:20px; background:white; }
+        th, td { border:1px solid #ddd; padding:8px; text-align:center; }
+        th { background:#f2f2f2; }
+        img { max-width:80px; }
+    </style>
 </head>
-<body class="container mt-4">
+<body>
+<div class="sidebar">
+    <h2>QC Management</h2>
+    <a href="/dashboard.html">Dashboard</a>
+    <a href="/production.html">Inspections</a>
+    <a href="#">Reports</a>
+    <a href="/login.html">Logout</a>
+</div>
 
-<h2 class="mb-4">Inspection Records</h2>
+<div class="main">
+    <h2>Manager Dashboard</h2>
 
-<!-- Table -->
-<table class="table table-striped table-bordered" id="inspectionTable">
-    <thead class="table-dark">
-    <tr>
-        <th>Batch Number</th>
-        <th>Product Name</th>
-        <th>Notes</th>
-        <th>Defect Type</th>
-        <th>Confidence</th>
-        <th>Created At</th>
-    </tr>
-    </thead>
-    <tbody></tbody>
-</table>
+    <div class="cards">
+        <div class="card">Today: <span id="todayCount"></span></div>
+        <div class="card">This Week: <span id="weekCount"></span></div>
+        <div class="card">Defect Rate: <span id="defectRate"></span>%</div>
+    </div>
 
-<!-- Chart -->
-<h3 class="mt-5">Defect Type Distribution</h3>
-<canvas id="defectChart" width="400" height="200"></canvas>
+    <h3>Top 3 Defect Types</h3>
+    <canvas id="defectChart" width="400" height="200"></canvas>
 
+    <h3>Recent Inspections (Last 10)</h3>
+    <table id="recentTable">
+        <thead>
+        <tr>
+            <th>Batch</th>
+            <th>Product</th>
+            <th>Defect</th>
+            <th>Confidence</th>
+            <th>Status</th>
+            <th>Image</th>
+            <th>Extracted Text</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
 <script>
-    // Fetch inspections from backend
-    fetch('/api/inspections')
-        .then(response => response.json())
-        .then(data => {
-            const tableBody = document.querySelector('#inspectionTable tbody');
-            const defectCounts = {};
+    fetch('/api/dashboard')
+  .then(res => res.json())
+  .then(data => {
+    // Cards
+    document.getElementById('todayCount').textContent = data.today;
+    document.getElementById('weekCount').textContent = data.week;
+    document.getElementById('defectRate').textContent = data.defectRate.toFixed(2);
 
-            data.forEach(item => {
-                // Fill table
-                const row = document.createElement('tr');
-                row.innerHTML = `
-            <td>${item.batchNumber}</td>
-            <td>${item.productName}</td>
-            <td>${item.notes}</td>
-            <td>${item.defectType}</td>
-            <td>${item.confidence}</td>
-            <td>${new Date(item.createdAt).toLocaleString()}</td>
-          `;
-                tableBody.appendChild(row);
+    // Chart
+    const labels = data.topDefects.map(d => d[0]);
+    const counts = data.topDefects.map(d => d[1]);
+    new Chart(document.getElementById('defectChart'), {
+      type: 'bar',
+      data: { labels: labels, datasets: [{ label: 'Defects', data: counts, backgroundColor: '#e67e22' }] }
+    });
 
-                // Count defect types
-                defectCounts[item.defectType] = (defectCounts[item.defectType] || 0) + 1;
-            });
-
-            // Prepare chart data
-            const ctx = document.getElementById('defectChart').getContext('2d');
-            new Chart(ctx, {
-                type: 'pie',
-                data: {
-                    labels: Object.keys(defectCounts),
-                    datasets: [{
-                        label: 'Defect Types',
-                        data: Object.values(defectCounts),
-                        backgroundColor: ['#ff6384', '#36a2eb', '#ffcd56', '#4bc0c0', '#9966ff']
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    }
-                }
-            });
-        })
-        .catch(error => console.error('Error fetching inspections:', error));
+    // Recent inspections table
+    const tbody = document.querySelector('#recentTable tbody');
+    tbody.innerHTML = '';
+    data.recent.forEach(r => {
+      const row = `<tr>
+        <td>${r.batchNumber}</td>
+        <td>${r.productName}</td>
+        <td>${r.defectType}</td>
+        <td>${r.confidence}</td>
+        <td>${r.status}</td>
+        <td><img src="/uploads/${r.imageFileName}" alt="Inspection Image"></td>
+        <td>${r.extractedText || 'N/A'}</td>
+      </tr>`;
+      tbody.innerHTML += row;
+    });
+  })
+  .catch(err => console.error("API fetch failed:", err));
 </script>
-
 </body>
 </html>

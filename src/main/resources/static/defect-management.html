@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Defect Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; background:#f4f6f9; margin:0; }
+        .sidebar { width:220px; background:#2c3e50; color:white; height:100vh; padding:20px; float:left; }
+        .sidebar h2 { margin-bottom:30px; }
+        .sidebar a { display:block; color:white; text-decoration:none; margin:15px 0; }
+        .main { margin-left:240px; padding:20px; }
+        .filters { margin-bottom:20px; }
+        .filters input { margin-right:10px; padding:5px; }
+        table { width:100%; border-collapse:collapse; background:white; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+        th, td { border:1px solid #ddd; padding:8px; text-align:center; }
+        th { background:#f2f2f2; }
+        img { max-width:80px; }
+        button { padding:5px 10px; border:none; border-radius:4px; cursor:pointer; }
+        .resolve { background:#2ecc71; color:white; }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <h2>QC Management</h2>
+    <a href="/production.html">Inspections</a>
+    <a href="/login.html">Logout</a>
+</div>
+
+<div class="main">
+    <h2>Defect Management</h2>
+
+    <div class="filters">
+        <input type="text" id="batchFilter" placeholder="Batch Number">
+        <input type="date" id="startDate">
+        <input type="date" id="endDate">
+        <button onclick="loadDefects()">Search</button>
+    </div>
+
+    <table id="defectsTable">
+        <thead>
+        <tr>
+            <th>Batch</th><th>Product</th><th>Defect</th><th>Date</th><th>Status</th><th>Image</th><th>Action</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    function loadDefects() {
+        const batch = document.getElementById("batchFilter").value;
+        const start = document.getElementById("startDate").value;
+        const end = document.getElementById("endDate").value;
+
+        let url = `/api/defects?`;
+        if(batch) url += `batchNumber=${batch}&`;
+        if(start) url += `startDate=${start}&`;
+        if(end) url += `endDate=${end}`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(defects => {
+                const tbody = document.querySelector('#defectsTable tbody');
+                tbody.innerHTML = '';
+                if(defects.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7">No defects found</td></tr>';
+                } else {
+                    defects.forEach(d => {
+                        const row = `<tr>
+                            <td>${d.batchNumber}</td>
+                            <td>${d.productName}</td>
+                            <td>${d.defectType}</td>
+                            <td>${new Date(d.timestamp).toLocaleString()}</td>
+                            <td>${d.status}</td>
+                            <td><img src="/uploads/${d.imageFileName}" alt="Defect Image"></td>
+                            <td>${d.status === 'OPEN' ?
+                                `<button class="resolve" onclick="resolveDefect(${d.id})">Resolve</button>` : ''}</td>
+                        </tr>`;
+                        tbody.innerHTML += row;
+                    });
+                }
+            });
+    }
+
+    function resolveDefect(id) {
+        fetch('/api/defects/update-status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `id=${id}&status=RESOLVED`
+        })
+        .then(() => loadDefects());
+    }
+
+    // Load defects on page load
+    loadDefects();
+</script>
+</body>
+</html>
